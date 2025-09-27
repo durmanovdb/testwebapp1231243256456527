@@ -7,13 +7,20 @@
 				margin: 0;
 			}
 			
+			body {
+				display: flex;
+				flex-direction: column;
+				width: 100%;
+				height: 100%;
+			}
+			
 			#main_container {
-				width: 100vw;
-				height: 90vh;
+				width: 100%;
 				background-color: #000;
 				overflow-x: scroll;
 				overflow-y: hidden;
 				display: flex;
+				flex-grow: 1;
 			}
 			
 			/* 1. Стилизация самого скроллбара */
@@ -25,7 +32,7 @@
 
 			/* 2. Стилизация дорожки (фона) */
 			#main_container::-webkit-scrollbar-track {
-				background: #222;
+				background: #444;
 			}
 
 			/* 3. Стилизация ползунка (движущейся части) */
@@ -41,8 +48,9 @@
 			
 			#map_container {	
 				width: 100vw;
-				height: 85vh;
-				background-color: blue;
+				max-width: 100vh;
+				height: 100%;
+				background-color: #222;
 				flex-shrink: 0;
 				/* clip-path: view-box; */
 				overflow: hidden;
@@ -59,43 +67,120 @@
 			
 			#table_container {
 				min-width: 100vw;
-				height: 85vh;
-				background-color: green;
+				height: 100%;
+				background-color: #fff;
 				flex-shrink: 0;
+				overflow-x: hidden;
+				overflow-y: scroll;
+				direction: rtl;
+			}
+			
+			#table {
+				width: 100%;
+				border-collapse: collapse;
+				direction: ltr;
+				float: left;
+			}
+
+			#table th, #table td {
+				border: 1px solid black;
+				padding: 4px 8px;
+				text-align: left;
+			}
+			
+
+			#table th {
+				background-color: #eee;
+			}
+
+			#table td {
+				background-color: #fff;
+			}
+			
+			/*
+			#table tr:nth-child(even) td {
+				background-color: #eee;
+			}
+			*/
+			
+			
+			
+			#table tr.selected {
+				border: 3px solid #000;
+			}
+			#table tr.selected td {
+				background-color: #eee;
 			}
 			
 			#menu_container {
 				width: 100vw;
 				height: 10vh;
-				background-color: yellow;
+				background-color: #bbb;
 				overflow: hidden;
 				display: flex;
+				flex-shrink: 0;
 			}
 			
 			#menu_container .button {
-				width: 8vh;
-				height: 8vh;
-				margin: 1vh;
-				background-color: red;
+				width: 10vh;
+				height: 10vh;
+				padding: 1vh;
+				background-color: #ccc;
+				border: none;
+				border-right: 3px solid #888
 			}
 			
 		</style>
 		<script src="https://cdn.jsdelivr.net/npm/pinch-zoom-js@2.3.5/dist/pinch-zoom.umd.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 	</head>
 	<body>
-		<div id="menu_container">
-			<button class="button">
-			</button>
-		</div>
 		<div id="main_container">
 			<div id="map_container">
 				<div id="map">
-					<img id="map_image" src="https://www.bsmfuture.co.uk/assets/img/image15.jpg" />
+					<img id="map_image" src="https://chatgpt.com/backend-api/estuary/public_content/enc/eyJpZCI6Im1fNjhkODVhNWUwOTg0ODE5MWJkZjRkMWY4ODAxZDdmODg6ZmlsZV8wMDAwMDAwMDdlYTA2MjMwOGUzYjUyNmE4MWVlMmEzMSIsInRzIjoiNDg4NjEzIiwicCI6InB5aSIsImNpZCI6IjEiLCJzaWciOiI0YjhjMzA4Y2Y2NjA0YmE1N2E3OWZlMjIwNjk3YTFlODU5OWI4YWFhMzM4NTEzY2YzYjBhYmRkOWUyMmYyYTMyIiwidiI6IjAiLCJnaXptb19pZCI6bnVsbCwiY3AiOm51bGwsIm1hIjpudWxsfQ==" />
 				</div>
 			</div>
 			<div id="table_container">
-				sex
+				<table id="table">
+					<thead id="table_head">
+						<tr>
+							<th>Hello!</th>
+						</tr>
+					</thead>
+					<tbody id="table_body">
+						<tr>
+							<td>please selet xlsx file and image</td>
+						</tr>
+					</tbody>
+				</table>
 			</div>
+		</div>
+		<div id="menu_container">
+			<button class="button" onclick="this.children[0].click()">
+				<input
+					type="file"
+					multiple="false"
+					style="display: none;"
+					onChange="
+					  open_my_file(event.target.files[0]);
+					"
+				/>
+				<img src="https://cdn-icons-png.flaticon.com/128/2504/2504768.png" width="100%" height="100%" />
+			</button>
+			<button class="button" onclick="this.children[0].click()">
+				<input
+					type="file"
+					multiple="false"
+					accept="image/png, image/jpeg"
+					style="display: none;"
+					onChange="
+					  loadMapImage(event.target.files[0]);
+					"
+				/>
+				<img src="https://cdn-icons-png.flaticon.com/128/4257/4257674.png" width="100%" height="100%" />
+			</button>
 		</div>
 		<script>
 			
@@ -106,116 +191,78 @@
 				}
 			);
 			
-		
-			function mapPinchInit() {
-				//далее говнокод джемини с крошечной правкой...
+			async function open_my_file(file) {
+				if(!file) return;
 				
-				const element = document.getElementById('map' /*'map_container'*/);
-				const MAPPP_element = document.getElementById('map');
+				const fileReader = new FileReader();
 
-				// Состояние преобразования
-				let currentScale = 1;
-				let currentX = 0;
-				let currentY = 0;
-
-				// Состояния жеста
-				let initialPinchDistance = null;
-				let initialX = 0;
-				let initialY = 0; // Для панорамирования одним пальцем
-				let initialMidX = 0;
-				let initialMidY = 0; // Для коррекции зума
-
-				// Установим transform-origin в (0, 0) для упрощения расчётов
-				element.style.transformOrigin = '0 0';
-
-				element.addEventListener('touchstart', (e) => {
-					e.preventDefault();
-
-					if (e.touches.length === 1) {
-						// Панорамирование: фиксируем начальную позицию касания относительно текущего смещения
-						initialX = e.touches[0].clientX - currentX;
-						initialY = e.touches[0].clientY - currentY;
-						
-					} else if (e.touches.length === 2) {
-						
-						// 1. Вычисляем начальное расстояние между пальцами
-						const dx = e.touches[0].clientX - e.touches[1].clientX;
-						const dy = e.touches[0].clientY - e.touches[1].clientY;
-						initialPinchDistance = Math.sqrt(dx * dx + dy * dy);
-
-						// 2. Вычисляем начальный центр жеста (середина между пальцами)
-						initialMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-						initialMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-					}
-				});
-
-				element.addEventListener('touchmove', (e) => {
-					e.preventDefault();
-
-					if (e.touches.length === 1) {
-						// Логика панорамирования (1 палец):
-						currentX = e.touches[0].clientX - initialX;
-						currentY = e.touches[0].clientY - initialY;
-
-						MAPPP_element.style.transform = `translate(${currentX}px, ${currentY}px) scale(${currentScale})`;
-
-					} else if (e.touches.length === 2 && initialPinchDistance !== null) {
-						
-						// 1. Текущее расстояние и новый масштаб (newScale)
-						const dx = e.touches[0].clientX - e.touches[1].clientX;
-						const dy = e.touches[0].clientY - e.touches[1].clientY;
-						const newDistance = Math.sqrt(dx * dx + dy * dy);
-						
-						const scaleFactor = newDistance / initialPinchDistance;
-						const newScale = scaleFactor * currentScale;
-
-						// 2. Текущий центр жеста (Midpoint)
-						const currentMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-						const currentMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-
-						// 3. Расчёт разницы в смещении
-						// (Только эта часть решает проблему "прыжка"!)
-						// Считаем, насколько сдвинулся центр жеста, и корректируем translate.
-						const deltaX = currentMidX - initialMidX;
-						const deltaY = currentMidY - initialMidY;
-
-						// 4. Компенсация смещения
-						// Мы используем разницу между старым и новым масштабом для коррекции
-						const newOffsetX = currentX + deltaX - (initialMidX - currentX) * (scaleFactor - 1);
-						const newOffsetY = currentY + deltaY - (initialMidY - currentY) * (scaleFactor - 1);
-
-						MAPPP_element.style.transform = `translate(${newOffsetX}px, ${newOffsetY}px) scale(${newScale})`;
-					}
-				});
-
-				element.addEventListener('touchend', (e) => {
-					// 1. Если зум завершён, фиксируем новый масштаб и позицию.
-					if (initialPinchDistance !== null) {
-						const finalTransform = window.getComputedStyle(MAPPP_element).transform;
-						const matrix = new DOMMatrix(finalTransform);
-						
-						currentScale = matrix.a; // Финальный масштаб
-						currentX = matrix.e;     // Финальное смещение X
-						currentY = matrix.f;     // Финальное смещение Y
-						
-						initialPinchDistance = null; // Сброс для следующего жеста
-						
-						
-					}
+				fileReader.onload = async (e) => {
+					const bufferArray = e?.target.result
+					const wb = XLSX.read(bufferArray, { type: "buffer" })
+					const ws = wb.Sheets[wb.SheetNames[0]]
+					window.sasas = wb
+					const data = XLSX.utils.sheet_to_json(ws, {raw:true, header:1})
 					
-					if (e.touches.length === 1) { // ебучее исправление ебучего дергания при отпускании одного ебучего пальца!!!
-						initialX = e.touches[0].clientX - currentX;
-						initialY = e.touches[0].clientY - currentY;
-					} else {
-						// Если панорамирование завершено, текущие X/Y уже зафиксированы
-						// в touchmove, так что просто сбрасываем начальные точки.
-						initialX = 0;
-						initialY = 0;
-					}
-				});
+					let thead = document.getElementById("table_head");
+					let tbody = document.getElementById("table_body");
+					
+					thead.innerHTML = "";
+					tbody.innerHTML = "";
+					
+					const merges = ws["!merges"];
+					
+					data.forEach(row => {
+						console.log("ROW-----------------------")
+						let tr = document.createElement("tr");
+						// Create a table cell for each item in the row
+						tr.onclick = (event) => {
+							if(tr.classList.contains("selected")) {
+								tr.classList.remove("selected");
+							} else {
+								let arr = document.querySelectorAll("#table tr.selected");
+								
+								for(let trSel of arr) {
+									trSel.classList.remove("selected");
+								}
+								
+								tr.classList.add("selected");
+							}
+						};
+						for (const item of row) {
+							console.log(item);
+							let td = document.createElement("td");
+							td.innerText = item;
+							tr.appendChild(td);
+						}
+						tbody.appendChild(tr);
+					});
+
+					console.log(data);
+					
+					/*
+					
+					const workbook = new ExcelJS.Workbook();
+					await workbook.xlsx.load(bufferArray);
+window.lolol = workbook;
+					// Now you can work with the loaded workbook
+					const worksheet = workbook.worksheets[0];
+					console.log('Worksheet Name:', worksheet.name);
+
+					worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+						console.log('Row ' + rowNumber + ' = ' + JSON.stringify(row.values));
+					});
+					*/
+					
+				}
+				
+				fileReader.readAsArrayBuffer(file);
 			}
 			
-			//mapPinchInit();
+			function loadMapImage(file) {
+				if(!file) return;
+				
+				document.getElementById("map_image").src = URL.createObjectURL(file);
+			}
 		</script>
 	</body>
 </html>
